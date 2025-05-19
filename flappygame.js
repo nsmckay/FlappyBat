@@ -5,8 +5,8 @@ let boardWidth = 360 //using width and height of background image
 let context
 
 //bat
-let batHeight = 24
-let batWidth = 34 //width to height ratio = 408/228 = 17/12
+let batHeight = 48 //note: doubled height and width from original, to better fit bat character proportions
+let batWidth = 68 //width to height ratio = 408/228 = 17/12
 let batx = boardWidth/8
 let baty = boardHeight/2
 let batSprite
@@ -52,20 +52,21 @@ window.onload = ()=> {
 
     //load sprites
     batSprite = new Image()
-    batSprite.src = "./flappybird.png"
+    batSprite.src = "./flappybat1.png"
     batSprite.onload = ()=> { //wait for image to be loaded before assigning to bat
         context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
     }
     //context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
 
     topWallSprite = new Image()
-    topWallSprite.src = "./toppipe.png"
+    topWallSprite.src = "./topwall.png"
 
     bottomWallSprite = new Image()
-    bottomWallSprite.src = "./bottompipe.png"
+    bottomWallSprite.src = "./bottomwall.png"
 
     requestAnimationFrame(updateFrame)
-    setInterval(placeWalls, 1500) //place wall every 1.5 seconds
+    // setInterval(placeWalls, 1500) //place wall every 1.5 seconds
+    setInterval(placeWalls, 3000) //place wall every 3 seconds
 
     document.addEventListener("keydown", moveBat)
     document.addEventListener("click", moveBatMouse)
@@ -110,7 +111,7 @@ function updateFrame() { //gameplay loop
     }
     
     //draw score
-    context.fillStyle = "white" //note: change this to use CSS later
+    context.fillStyle = "black" //note: change this to use CSS later
     context.font = "45px sans-serif"
     context.fillText(currentScore, 5, 45)
 
