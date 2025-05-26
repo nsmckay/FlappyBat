@@ -1,13 +1,26 @@
 <!DOCTYPE html></DOCTYPE>
 <html>
     <head>
-        <meta charset="UTF-8">
-        <meta name="viewport", content="width=device-width, initial-scale=1.0">
-        <title>Flappy Game</title>
         <link rel="stylesheet" href="flappygame.css">
-        <script src="flappygame.js"></script>
+        <meta charset="UTF-8">
+        <!-- <meta name="viewport", content="width=device-width, initial-scale=1.0"> -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+        <title>Flappy Game</title>
     </head>
     <body>
+        <audio loop id="game-music">
+            <source src="sound/game_music_teste.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="game-over-jingle">
+            <source src="sound/wobbler.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="wall-thump">
+            <source src="sound/hard_slap.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="flap-sound">
+            <source src="sound/papers_falling.wav" type="audio/wav">
+        </audio>
         <canvas id="board"></canvas>
     </body>
+    <script src="flappygame.js"></script>
 </html>

@@ -1,3 +1,8 @@
+const gameMusic = document.getElementById("game-music")
+const gameOverJingle = document.getElementById("game-over-jingle")
+const wallThump = document.getElementById("wall-thump")
+const flapSound = document.getElementById("flap-sound")
+
 //board
 let board
 let boardHeight = 640
@@ -52,9 +57,12 @@ window.onload = ()=> {
 
     //load sprites
     batSprite = new Image()
-    batSprite.src = "./flappybat1.png"
+    // batSprite.src = "./flappybat1.png"
+    batSprite.src = "./flappybat_spritesheet.png"
+    batSprite.id = "flappybat"
     batSprite.onload = ()=> { //wait for image to be loaded before assigning to bat
-        context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+        // context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+        context.drawImage(batSprite, 0, 0, 408, 288, bat.x, bat.y, bat.width, bat.height)
     }
     //context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
 
@@ -72,6 +80,41 @@ window.onload = ()=> {
     document.addEventListener("click", moveBatMouse)
 }
 
+//animation of bat
+
+const cycleLoop = [0, 408, 816, 1224]
+const frameLimit = 12 //frames before switch to next frame of animation
+let frameCount = 0
+let currentLoopIndex = 0
+
+function drawBatFrame(framex, framey) {
+    context.drawImage(batSprite, framex, framey, 408, 288, bat.x, bat.y, bat.width, bat.height)
+}
+
+function animateBat() {
+    // context.clearRect(0, 0, 1408, 1408) //should use canvas.width & canvas.height, but wasn't working for some reason, so big number will do
+    // drawBatFrame(0,0)
+    // context.clearRect(0, 0, 1408, 1408)
+    // drawBatFrame(408,0)
+    // context.clearRect(0, 0, 1408, 1408)
+    // drawBatFrame(816,0)
+    // context.clearRect(0, 0, 1408, 1408)
+    // drawBatFrame(1224,0)
+    context.clearRect(0, 0, board.width, board.height)
+    frameCount++
+    if(frameCount >= frameLimit) {
+        frameCount = 0
+        currentLoopIndex++
+        if(currentLoopIndex >= cycleLoop.length) {
+            currentLoopIndex = 0
+        }
+    }
+
+    drawBatFrame(cycleLoop[currentLoopIndex], 0)
+}
+
+//gameplay
+
 function updateFrame() { //gameplay loop
     requestAnimationFrame(updateFrame)
     if(gameEnd) {
@@ -83,7 +126,8 @@ function updateFrame() { //gameplay loop
     speedY += gravity
     // bat.y += speedY
     bat.y = Math.max(bat.y + speedY, 0) //0 is the top of the canvas, don't want bat going above
-    context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+    // context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+    animateBat()
 
     if(bat.y > board.height) { //bat has fallen to bottom screen ie. past height of canvas
         gameEnd = true
@@ -101,6 +145,7 @@ function updateFrame() { //gameplay loop
         } 
 
         if(detectCol(bat, wall)) {
+            wallThump.play()
             gameEnd = true
         }
     }
@@ -117,6 +162,8 @@ function updateFrame() { //gameplay loop
 
     if(gameEnd) {
         context.fillText("GAME OVER", 5, 90)
+        gameMusic.pause()
+        gameOverJingle.play()
     }
 }
 
@@ -153,7 +200,11 @@ function placeWalls() {
 
 function moveBat(e) {
     if(e.code == "ArrowUp" || e.code == "Space") {
+        //play the music
+        gameMusic.play()
+
         //make the bat jump
+        flapSound.play()
         speedY = -6;
 
         //restart the game if you died
@@ -168,6 +219,7 @@ function moveBat(e) {
 
 function moveBatMouse() {
     //make the bat jump
+    flapSound.play()
     speedY = -6;
 
     //restart the game if you died
@@ -183,3 +235,7 @@ function detectCol(a, b) {
     return a.x < b.x + b.width && a.x + a.width > b.x &&
     a.y < b.y + b.height && a.y + a.height > b.y
 }
+
+// function animateBat() {
+//     document.getElementById("flappybat").style.backgroundPosition = `-408px 0px`
+// }
