@@ -1,4 +1,6 @@
+//audio
 const gameMusic = document.getElementById("game-music")
+const ding = document.getElementById("ding")
 const gameOverJingle = document.getElementById("game-over-jingle")
 const wallThump = document.getElementById("wall-thump")
 const flapSound = document.getElementById("flap-sound")
@@ -152,6 +154,7 @@ function updateFrame() { //gameplay loop
 
         if(!wall.passed && bat.x > wall.x + wall.width) {
             currentScore += 1/2 //update score if bat passes wall, divide by 2 because 2 walls
+            ding.play()
             wall.passed = true
         } 
 
