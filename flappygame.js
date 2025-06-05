@@ -2,6 +2,7 @@ const gameMusic = document.getElementById("game-music")
 const gameOverJingle = document.getElementById("game-over-jingle")
 const wallThump = document.getElementById("wall-thump")
 const flapSound = document.getElementById("flap-sound")
+const sawSound = document.getElementById("saw-sound")
 
 //board
 let board
@@ -33,8 +34,14 @@ let wally = 0
 let topWallSprite
 let bottomWallSprite
 
+//hazard
+let sawArray = []
+let sawWidth = 64 //height is same as width
+let sawx = wallx + (wallx / 2)
+let sawy = 0
+
 //game physics
-let speedX = -2 //velocity of walls moving left
+let speedX = -2 //velocity of walls and hazards moving left
 let speedY = 0 //vertical velocity of bat ie. the bat's jump speed
 let gravity = 0.4
 
@@ -72,9 +79,13 @@ window.onload = ()=> {
     bottomWallSprite = new Image()
     bottomWallSprite.src = "./bottomwall.png"
 
+    sawSprite = new Image()
+    sawSprite.src = "./gear1.png"
+
     requestAnimationFrame(updateFrame)
     // setInterval(placeWalls, 1500) //place wall every 1.5 seconds
     setInterval(placeWalls, 3000) //place wall every 3 seconds
+    setInterval(placeHazards, 3000)
 
     document.addEventListener("keydown", moveBat)
     document.addEventListener("click", moveBatMouse)
@@ -154,6 +165,51 @@ function updateFrame() { //gameplay loop
     while (wallArray.length > 0 && wallArray[0].x < 0 - wallWidth) {
         wallArray.shift() //remove first element from array
     }
+
+    //hazards
+    for (let i=0; i < sawArray.length; i++) {
+        let saw = sawArray[i]
+        saw.x += speedX //each time, shift 2 pixels to left
+        if(saw.direction) { //if direction true, move up
+            saw.y += saw.speed
+        } else {
+            saw.y -= saw.speed //if direction false, move down
+        }
+
+        saw.angle = (saw.angle || 0) + 0.1; //suggested by ChatGPT to track rotation & enable continously; ensure angle exists then increment it
+
+        context.save() //save current coordinate system before manipulating
+        // context.translate((saw.x + (saw.width/2)), saw.y - (saw.width/2)) //move origin to centre of image
+        context.translate(saw.x + saw.width / 2, saw.y + saw.width / 2) //ChatGPT's solution, adjusted for my variables
+        context.rotate(0.5) //0.5 radians, around 30 degrees
+        context.rotate(saw.angle) //use new angle property suggested by ChatGPT
+        // context.restore()
+        // context.drawImage(saw.img, saw.x, saw.y, saw.width, saw.height)
+        context.drawImage(saw.img, -saw.width / 2, -saw.width / 2, saw.width, saw.width) //ChatGPT's solution, adjusted for my variables
+        // context.drawImage(saw.img, -(saw.width/2), -(saw.width/2))
+        context.restore()
+        // saw.img.style.transform = 'rotate(30deg)'
+        // context.rotate(5)
+        // saw.context.rotate(5)
+
+        if(detectCol(bat, saw)) {
+            sawSound.play()
+            gameEnd = true
+        }
+
+        if(saw.y > board.height) { //if saw has fallen to bottom of screen, bounce upwards
+            saw.direction = false
+        }
+
+        if(saw.y < 0) { //if saw has risen to top of screen, bounce downwards
+            saw.direction = true
+        }
+    }
+
+    //clear hazards off screen
+    while (sawArray.length > 0 && sawArray[0].x < 0 - sawWidth) {
+        sawArray.shift() //remove first element from array
+    }
     
     //draw score
     context.fillStyle = "black" //note: change this to use CSS later
@@ -198,6 +254,30 @@ function placeWalls() {
     wallArray.push(bottomWall)
 }
 
+function placeHazards() {
+    if(gameEnd) {
+        return
+    }
+
+    // let randomSawY = sawy - sawWidth / 4 - Math.random()*(sawWidth / 2) //y pos will range from -1/4 to -3/4 of wall height
+    let randomSawY = Math.random() * ((boardHeight - sawWidth) - sawWidth) + sawWidth
+    let randomSawDirection = Math.random() > 0.5 //random true or false value, to use for up or down direction
+    let randomSawSpeed = Math.random() * (5 - 1) + 1 //vertical speed of hazard varies between 1 and 5fps
+
+    let saw = {
+        img:sawSprite,
+        height:sawWidth,
+        width:sawWidth,
+        x:sawx,
+        y:randomSawY,
+        direction:randomSawDirection,
+        angle:0,
+        speed:randomSawSpeed
+    }
+
+    sawArray.push(saw)
+}
+
 function moveBat(e) {
     if(e.code == "ArrowUp" || e.code == "Space") {
         //play the music
@@ -210,6 +290,7 @@ function moveBat(e) {
         //restart the game if you died
         if(gameEnd) {
             wallArray = []
+            sawArray = []
             bat.y = baty
             currentScore = 0
             gameEnd = false
