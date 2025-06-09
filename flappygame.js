@@ -302,6 +302,9 @@ function moveBat(e) {
 }
 
 function moveBatMouse() {
+    //play the music
+    gameMusic.play()
+
     //make the bat jump
     flapSound.play()
     speedY = -6;
@@ -309,6 +312,7 @@ function moveBatMouse() {
     //restart the game if you died
     if(gameEnd) {
         wallArray = []
+        sawArray = []
         bat.y = baty
         currentScore = 0
         gameEnd = false
