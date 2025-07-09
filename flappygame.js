@@ -158,9 +158,35 @@ function updateFrame() { //gameplay loop
             wall.passed = true
         } 
 
-        if(detectCol(bat, wall)) {
-            wallThump.play()
-            gameEnd = true
+        // if(detectCol(bat, wall)) {
+        //     wallThump.play()
+        //     gameEnd = true
+        // }
+
+        // if (isCollision(wall.img, wall.x, wall.y, wall.width, wall.height, bat.x, bat.y, bat.width, bat.height)) {
+        //     wallThump.play(); // Play sound effect on collision
+        //     // disappearBat(); // Uncomment if you want to hide the bat on collision
+        //     gameEnd = true; // End the game if collision is detected
+        //     break;
+        // }
+
+        // if (checkSATCollision(wall, bat)) { // Check for collision using SAT.js
+        //     wallThump.play(); // Play sound effect on collision
+        //     gameEnd = true; // End the game if collision is detected
+        //     break;
+        // }
+
+        // First check bounding box collision
+        if (isBoundingBoxCollision(wall.x, wall.y, wall.width, wall.height, bat.x, bat.y, bat.width, bat.height)) {
+            // If bounding boxes overlap, check pixel-perfect collision
+            if (isPixelPerfectCollision(
+                wall.img, wall.x, wall.y, wall.width, wall.height,
+                batSprite, bat.x, bat.y, bat.width, bat.height
+            )) {
+                wallThump.play(); // Play sound effect on collision
+                gameEnd = true; // End the game
+                break;
+            }
         }
     }
 
@@ -195,9 +221,35 @@ function updateFrame() { //gameplay loop
         // context.rotate(5)
         // saw.context.rotate(5)
 
-        if(detectCol(bat, saw)) {
-            sawSound.play()
-            gameEnd = true
+        // if(detectCol(bat, saw)) {
+        //     sawSound.play()
+        //     gameEnd = true
+        // }
+
+        // if (isCollision(saw.img, saw.x, saw.y, saw.width, saw.height, bat.x, bat.y, bat.width, bat.height)) {
+        //     sawSound.play(); // Play sound effect on collision
+        //     // disappearBat(); // Uncomment if you want to hide the bat on collision
+        //     gameEnd = true; // End the game if collision is detected
+        //     break;
+        // }
+
+        // if (checkSATCollision(saw, bat)) { // Check for collision using SAT.js
+        //     sawSound.play(); // Play sound effect on collision
+        //     gameEnd = true; // End the game if collision is detected
+        //     break;
+        // }
+
+        // First check bounding box collision
+        if (isBoundingBoxCollision(saw.x, saw.y, saw.width, saw.height, bat.x, bat.y, bat.width, bat.height)) {
+            // If bounding boxes overlap, check pixel-perfect collision
+            if (isPixelPerfectCollision(
+                saw.img, saw.x, saw.y, saw.width, saw.height,
+                batSprite, bat.x, bat.y, bat.width, bat.height
+            )) {
+                sawSound.play(); // Play sound effect on collision
+                gameEnd = true; // End the game
+                break;
+            }
         }
 
         if(saw.y > board.height) { //if saw has fallen to bottom of screen, bounce upwards
@@ -292,11 +344,7 @@ function moveBat(e) {
 
         //restart the game if you died
         if(gameEnd) {
-            wallArray = []
-            sawArray = []
-            bat.y = baty
-            currentScore = 0
-            gameEnd = false
+            resetGame()
         }
     }
 }
@@ -311,18 +359,189 @@ function moveBatMouse() {
 
     //restart the game if you died
     if(gameEnd) {
-        wallArray = []
-        sawArray = []
-        bat.y = baty
-        currentScore = 0
-        gameEnd = false
+        resetGame()
     }
 }
 
-function detectCol(a, b) {
-    return a.x < b.x + b.width && a.x + a.width > b.x &&
-    a.y < b.y + b.height && a.y + a.height > b.y
+// function detectCol(a, b) {
+//     return a.x < b.x + b.width && a.x + a.width > b.x &&
+//     a.y < b.y + b.height && a.y + a.height > b.y
+// }
+
+//To resolve issue with colissions, I opted to enlist the help of CoPilot for possible solutions.
+//Only the latter of the below solutions worked as intended.
+
+// function isCollision(sprite1, x1, y1, width1, height1, sprite2, x2, y2, width2, height2) {
+//     // Create an offscreen canvas
+//     const offscreenCanvas = document.createElement("canvas");
+//     const offscreenContext = offscreenCanvas.getContext("2d");
+
+//     // Set the canvas size to the overlapping area
+//     const overlapXStart = Math.max(x1, x2);
+//     const overlapXEnd = Math.min(x1 + width1, x2 + width2);
+//     const overlapYStart = Math.max(y1, y2);
+//     const overlapYEnd = Math.min(y1 + height1, y2 + height2);
+
+//     if (overlapXStart >= overlapXEnd || overlapYStart >= overlapYEnd) {
+//         return false; // No overlap
+//     }
+
+//     const overlapWidth = overlapXEnd - overlapXStart;
+//     const overlapHeight = overlapYEnd - overlapYStart;
+
+//     offscreenCanvas.width = overlapWidth;
+//     offscreenCanvas.height = overlapHeight;
+
+//     // Draw the first sprite onto the offscreen canvas
+//     offscreenContext.clearRect(0, 0, overlapWidth, overlapHeight);
+//     offscreenContext.drawImage(sprite1, x1 - overlapXStart, y1 - overlapYStart, width1, height1);
+
+//     // Get the pixel data for the first sprite
+//     const sprite1Data = offscreenContext.getImageData(0, 0, overlapWidth, overlapHeight).data;
+
+//     // Draw the second sprite onto the offscreen canvas
+//     offscreenContext.clearRect(0, 0, overlapWidth, overlapHeight);
+//     offscreenContext.drawImage(sprite2, x2 - overlapXStart, y2 - overlapYStart, width2, height2);
+
+//     // Get the pixel data for the second sprite
+//     const sprite2Data = offscreenContext.getImageData(0, 0, overlapWidth, overlapHeight).data;
+
+//     // Compare the pixel data of both sprites
+//     for (let i = 0; i < sprite1Data.length; i += 4) {
+//         const alpha1 = sprite1Data[i + 3]; // Alpha channel of sprite1
+//         const alpha2 = sprite2Data[i + 3]; // Alpha channel of sprite2
+
+//         if (alpha1 > 0 && alpha2 > 0) {
+//             return true; // Collision detected
+//         }
+//     }
+
+//     return false; // No collision
+// }
+
+// // Example usage in your game loop or collision logic (thanks Copilot)
+// function checkCollisions() {
+//     for (let saw of sawArray) {
+//         if (isCollision(saw.img, saw.x, saw.y, saw.width, saw.height, bat.x, bat.y, bat.width, bat.height)) {
+//             gameEnd = true; // End the game if collision is detected
+//             break;
+//         }
+//     }
+// }
+
+// function checkSATCollision(saw, bat) {
+//     const sawBox = new SAT.Box(new SAT.Vector(saw.x, saw.y), saw.width, saw.height).toPolygon();
+//     const batBox = new SAT.Box(new SAT.Vector(bat.x, bat.y), bat.width, bat.height).toPolygon();
+
+//     // Check for collision using SAT.js
+//     const response = new SAT.Response();
+//     const collided = SAT.testPolygonPolygon(sawBox, batBox, response);
+
+//     return collided;
+// }
+
+// // Example usage in your game loop
+// function checkCollisionsSAT() {
+//     for (let saw of sawArray) {
+//         if (checkSATCollision(saw, bat)) {
+//             sawSound.play(); // Play sound effect on collision
+//             gameEnd = true; // End the game
+//             break;
+//         }
+//     }
+// }
+
+function isBoundingBoxCollision(x1, y1, width1, height1, x2, y2, width2, height2) {
+    return (
+        x1 < x2 + width2 &&
+        x1 + width1 > x2 &&
+        y1 < y2 + height2 &&
+        y1 + height1 > y2
+    );
 }
+
+function isPixelPerfectCollision(sprite1, x1, y1, width1, height1, sprite2, x2, y2, width2, height2) {
+    // Create an offscreen canvas
+    const offscreenCanvas = document.createElement("canvas");
+    const offscreenContext = offscreenCanvas.getContext("2d");
+
+    // Set the canvas size to the overlapping area
+    const overlapXStart = Math.max(x1, x2);
+    const overlapXEnd = Math.min(x1 + width1, x2 + width2);
+    const overlapYStart = Math.max(y1, y2);
+    const overlapYEnd = Math.min(y1 + height1, y2 + height2);
+
+    if (overlapXStart >= overlapXEnd || overlapYStart >= overlapYEnd) {
+        return false; // No overlap
+    }
+
+    const overlapWidth = overlapXEnd - overlapXStart;
+    const overlapHeight = overlapYEnd - overlapYStart;
+
+    offscreenCanvas.width = overlapWidth;
+    offscreenCanvas.height = overlapHeight;
+
+    // Draw the first sprite onto the offscreen canvas
+    offscreenContext.clearRect(0, 0, overlapWidth, overlapHeight);
+    offscreenContext.drawImage(sprite1, x1 - overlapXStart, y1 - overlapYStart, width1, height1);
+
+    // Get the pixel data for the first sprite
+    const sprite1Data = offscreenContext.getImageData(0, 0, overlapWidth, overlapHeight).data;
+
+    // Draw the second sprite onto the offscreen canvas
+    offscreenContext.clearRect(0, 0, overlapWidth, overlapHeight);
+    offscreenContext.drawImage(sprite2, x2 - overlapXStart, y2 - overlapYStart, width2, height2);
+
+    // Get the pixel data for the second sprite
+    const sprite2Data = offscreenContext.getImageData(0, 0, overlapWidth, overlapHeight).data;
+
+    // Compare the pixel data of both sprites
+    for (let i = 0; i < sprite1Data.length; i += 4) {
+        const alpha1 = sprite1Data[i + 3]; // Alpha channel of sprite1
+        const alpha2 = sprite2Data[i + 3]; // Alpha channel of sprite2
+
+        if (alpha1 > 0 && alpha2 > 0) {
+            return true; // Collision detected
+        }
+    }
+
+    return false; // No collision
+}
+
+// function checkCollisionsHybrid() {
+//     for (let saw of sawArray) {
+//         // First check bounding box collision
+//         if (isBoundingBoxCollision(saw.x, saw.y, saw.width, saw.height, bat.x, bat.y, bat.width, bat.height)) {
+//             // If bounding boxes overlap, check pixel-perfect collision
+//             if (isPixelPerfectCollision(
+//                 saw.img, saw.x, saw.y, saw.width, saw.height,
+//                 batSprite, bat.x, bat.y, bat.width, bat.height
+//             )) {
+//                 sawSound.play(); // Play sound effect on collision
+//                 gameEnd = true; // End the game
+//                 break;
+//             }
+//         }
+//     }
+// }
+
+function resetGame() {
+    wallArray = []
+    sawArray = []
+    bat.y = baty
+    currentScore = 0
+    gameEnd = false
+}
+
+//function that makes the bat disappear after collision
+// function disappearBat() {
+//     document.getElementById("flappybat").style.display = "none"
+// }
+
+//function that makes the bat reappear after collision
+// function reappearBat() {
+//     document.getElementById("flappybat").style.display = "block"
+// }
 
 // function animateBat() {
 //     document.getElementById("flappybat").style.backgroundPosition = `-408px 0px`
