@@ -9,6 +9,35 @@
         <!-- <script src="https://cdn.jsdelivr.net/npm/sat@0.5.0/SAT.min.js"></script> -->
     </head>
     <body>
+        <!-- Game Menu -->
+        <div id="menu">
+            <h1>Flappy Bat</h1>
+            <button id="start-button">Start</button>
+            <button id="options-button">Options</button>
+            <div id="highscore-display">Highscore: 0</div> <!-- Highscore display -->
+        </div>
+
+        <!-- Options Menu -->
+        <div id="options-menu" style="display: none;">
+            <h1>Options</h1>
+            <label>
+                <input type="checkbox" id="music-checkbox" checked> Enable Music
+            </label>
+            <button id="delete-highscore-button">Delete Highscore</button>
+            <button id="back-button">Back</button>
+        </div>
+
+        <!-- Game Canvas -->
+        <!-- <canvas id="board" style="display: none;"></canvas> -->
+        <div id="board-container">
+            <canvas id="board" style="display: none;"></canvas>
+            <button id="exit-button" style="display: none;">X</button>
+        </div>
+
+        <!-- Exit Button -->
+        <!-- <button id="exit-button" style="display: none;">X</button> -->
+
+        <!-- Audio -->
         <audio loop id="game-music">
             <source src="sound/game_music_teste.mp3" type="audio/mpeg">
         </audio>
@@ -27,7 +56,11 @@
         <audio id="flap-sound">
             <source src="sound/papers_falling.wav" type="audio/wav">
         </audio>
-        <canvas id="board"></canvas>
+        <audio id="button-click-sound">
+            <source src="sound/click-button.mp3" type="audio/mpeg">
+        </audio>
+
+        <script src="flappygame.js"></script>
     </body>
-    <script src="flappygame.js"></script>
+    <!-- <script src="flappygame.js"></script> -->
 </html>

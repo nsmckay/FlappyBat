@@ -6,6 +6,8 @@ const wallThump = document.getElementById("wall-thump")
 const flapSound = document.getElementById("flap-sound")
 const sawSound = document.getElementById("saw-sound")
 
+const musicCheckbox = document.getElementById("music-checkbox");
+
 //board
 let board
 let boardHeight = 640
@@ -49,31 +51,170 @@ let gravity = 0.4
 
 //game over
 let gameEnd = false
+let exitB = false; // Variable to track if the exit button is enabled
 
 //score
 let currentScore = 0
+let highScore = localStorage.getItem("highScore") ? parseInt(localStorage.getItem("highScore")) : 0; 
+// Retrieve highScore from local storage or initialize to 0
 
-window.onload = ()=> {
+let animationFrameId; // Variable to store the requestAnimationFrame ID
+let wallIntervalId; // Variable to store the interval ID for walls
+let hazardIntervalId; // Variable to store the interval ID for hazards
+
+// window.onload = ()=> {
+//     board=document.getElementById("board")
+//     board.height = boardHeight
+//     board.width = boardWidth
+//     context = board.getContext("2d") //for drawing on board
+
+//     //draw the bat
+
+//     //context.fillStyle = "green"
+//     //ontext.fillRect(bat.x, bat.y, bat.width, bat.height)
+
+//     //load sprites
+//     batSprite = new Image()
+//     // batSprite.src = "./flappybat1.png"
+//     batSprite.src = "./flappybat_spritesheet.png"
+//     batSprite.id = "flappybat"
+//     batSprite.onload = ()=> { //wait for image to be loaded before assigning to bat
+//         // context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+//         context.drawImage(batSprite, 0, 0, 408, 288, bat.x, bat.y, bat.width, bat.height)
+//     }
+//     //context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
+
+//     topWallSprite = new Image()
+//     topWallSprite.src = "./topwall.png"
+
+//     bottomWallSprite = new Image()
+//     bottomWallSprite.src = "./bottomwall.png"
+
+//     sawSprite = new Image()
+//     sawSprite.src = "./gear1.png"
+
+//     requestAnimationFrame(updateFrame)
+//     // setInterval(placeWalls, 1500) //place wall every 1.5 seconds
+//     setInterval(placeWalls, 3000) //place wall every 3 seconds
+//     setInterval(placeHazards, 3000)
+
+//     document.addEventListener("keydown", moveBat)
+//     document.addEventListener("click", moveBatMouse)
+// }
+
+window.onload = function () {
+    const menu = document.getElementById("menu");
+    const optionsMenu = document.getElementById("options-menu");
+    const board = document.getElementById("board");
+    const startButton = document.getElementById("start-button");
+    const optionsButton = document.getElementById("options-button");
+    const backButton = document.getElementById("back-button");
+    const exitButton = document.getElementById("exit-button");
+    const highscoreDisplay = document.getElementById("highscore-display");
+    const deleteHighscoreButton = document.getElementById("delete-highscore-button");
+    const gameMusic = document.getElementById("game-music");
+    const buttonClickSound = document.getElementById("button-click-sound");
+    console.log(highScore)
+
+    // Function to play button click sound
+    function playButtonClickSound() {
+        buttonClickSound.currentTime = 0; // Reset sound to start
+        buttonClickSound.play(); // Play sound
+    }
+
+    // Attach click sound to all relevant buttons
+    const buttons = [startButton, optionsButton, backButton, exitButton, deleteHighscoreButton];
+    buttons.forEach(button => {
+        button.addEventListener("click", playButtonClickSound);
+    });
+
+    // Display the high score on the menu
+    highscoreDisplay.textContent = `Highscore: ${highScore}`;
+
+    // Start button functionality
+    startButton.addEventListener("click", function () {
+        menu.style.display = "none"; // Hide the menu
+        board.style.display = "block"; // Show the canvas
+        exitButton.style.display = "block"; // Show the exit button
+        resetGame(); // Reset the game state
+        startGame(); // Start the game
+
+        // Play music if the checkbox is ticked
+        if (musicCheckbox.checked) {
+            gameMusic.play();
+        }
+    });
+
+    // Options button functionality
+    optionsButton.addEventListener("click", function () {
+        highscoreDisplay.textContent = `Highscore: ${highScore}`; // Update highscore display
+        menu.style.display = "none"; // Hide the main menu
+        optionsMenu.style.display = "flex"; // Show the options menu
+    });
+
+    // Back button functionality
+    backButton.addEventListener("click", function () {
+        optionsMenu.style.display = "none"; // Hide the options menu
+        menu.style.display = "flex"; // Show the main menu
+    });
+
+    // Exit button functionality
+    exitButton.addEventListener("click", function () {
+        if (gameEnd) {
+            exitB = true; // Set exitB to true to indicate the exit button is enabled
+            board.style.display = "none"; // Hide the canvas
+            exitButton.style.display = "none"; // Hide the exit button
+            menu.style.display = "flex"; // Show the menu
+            highscoreDisplay.textContent = `Highscore: ${highScore}`; // Update highscore display
+            cancelAnimationFrame(animationFrameId); // Cancel the current game loop
+            resetGame(); // Reset the game state
+            gameMusic.pause(); // Stop the music when exiting
+        }
+    });
+
+    // Delete Highscore button functionality
+    deleteHighscoreButton.addEventListener("click", function () {
+        const confirmation = confirm("Are you sure you want to delete your highscore?");
+        if (confirmation) {
+            highScore = 0; // Reset highscore
+            localStorage.setItem("highScore", highScore); // Update local storage
+            highscoreDisplay.textContent = `Highscore: ${highScore}`; // Update highscore display
+            alert("Highscore has been deleted.");
+        }
+    });
+
+    // Music checkbox functionality
+    musicCheckbox.addEventListener("change", function () {
+        if (!musicCheckbox.checked) {
+            gameMusic.pause(); // Pause music if checkbox is unchecked
+        } else if (!gameEnd) {
+            gameMusic.play(); // Resume music if checkbox is checked and game is running
+        }
+    });
+};
+
+function startGame() {
     board=document.getElementById("board")
     board.height = boardHeight
     board.width = boardWidth
     context = board.getContext("2d") //for drawing on board
 
-    //draw the bat
-
-    //context.fillStyle = "green"
-    //ontext.fillRect(bat.x, bat.y, bat.width, bat.height)
+    // Reset game variables
+    exitB = false; // Reset exit button state
+    gameEnd = false;
+    currentScore = 0;
+    bat.y = boardHeight / 2; // Reset bat position
+    wallArray = []; // Clear walls
+    sawArray = []; // Clear hazards
+    speedY = 0; // Reset vertical speed
 
     //load sprites
     batSprite = new Image()
-    // batSprite.src = "./flappybat1.png"
     batSprite.src = "./flappybat_spritesheet.png"
     batSprite.id = "flappybat"
     batSprite.onload = ()=> { //wait for image to be loaded before assigning to bat
-        // context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
         context.drawImage(batSprite, 0, 0, 408, 288, bat.x, bat.y, bat.width, bat.height)
     }
-    //context.drawImage(batSprite, bat.x, bat.y, bat.width, bat.height)
 
     topWallSprite = new Image()
     topWallSprite.src = "./topwall.png"
@@ -85,9 +226,8 @@ window.onload = ()=> {
     sawSprite.src = "./gear1.png"
 
     requestAnimationFrame(updateFrame)
-    // setInterval(placeWalls, 1500) //place wall every 1.5 seconds
-    setInterval(placeWalls, 3000) //place wall every 3 seconds
-    setInterval(placeHazards, 3000)
+    wallIntervalId = setInterval(placeWalls, 3000) //place wall every 3 seconds
+    hazardIntervalId = setInterval(placeHazards, 3000)
 
     document.addEventListener("keydown", moveBat)
     document.addEventListener("click", moveBatMouse)
@@ -129,10 +269,15 @@ function animateBat() {
 //gameplay
 
 function updateFrame() { //gameplay loop
-    requestAnimationFrame(updateFrame)
+    // requestAnimationFrame(updateFrame)
+    animationFrameId = requestAnimationFrame(updateFrame); // Store the ID of the current frame
     if(gameEnd) {
-        return
+        const exitButton = document.getElementById("exit-button");
+        exitButton.classList.add("enabled"); // Enable the exit button
+        return; // Stop updating the frame if the game has ended
     }
+    const exitButton = document.getElementById("exit-button");
+    exitButton.classList.remove("enabled"); // Disable the exit button
     context.clearRect(0, 0, board.width, board.height)
 
     //bat
@@ -144,6 +289,8 @@ function updateFrame() { //gameplay loop
 
     if(bat.y > board.height) { //bat has fallen to bottom screen ie. past height of canvas
         gameEnd = true
+        // endGame() //call endGame function to handle game over logic
+        // return; // Stop updating the frame if the game has ended
     }
 
     //walls
@@ -336,7 +483,7 @@ function placeHazards() {
 function moveBat(e) {
     if(e.code == "ArrowUp" || e.code == "Space") {
         //play the music
-        gameMusic.play()
+        //gameMusic.play()
 
         //make the bat jump
         flapSound.play()
@@ -351,7 +498,7 @@ function moveBat(e) {
 
 function moveBatMouse() {
     //play the music
-    gameMusic.play()
+    //gameMusic.play()
 
     //make the bat jump
     flapSound.play()
@@ -526,11 +673,22 @@ function isPixelPerfectCollision(sprite1, x1, y1, width1, height1, sprite2, x2, 
 // }
 
 function resetGame() {
+    // Clear intervals to stop spawning walls and hazards
+    if (exitB) {; // If exit button is enabled, clear intervals
+        clearInterval(wallIntervalId);
+        clearInterval(hazardIntervalId);
+    }
+    // Reset game variables
     wallArray = []
     sawArray = []
+    speedY = 0 //reset vertical speed of bat
     bat.y = baty
+    updateHighScore() // Update highScore when the game is reset
     currentScore = 0
     gameEnd = false
+    if(gameMusic.paused && musicCheckbox.checked) {
+        gameMusic.play(); // Resume music if it was paused
+    }
 }
 
 //function that makes the bat disappear after collision
@@ -546,3 +704,20 @@ function resetGame() {
 // function animateBat() {
 //     document.getElementById("flappybat").style.backgroundPosition = `-408px 0px`
 // }
+
+function updateHighScore() {
+    if (currentScore > highScore) {
+        highScore = currentScore; //update highScore if currentScore is greater
+        localStorage.setItem("highScore", highScore); // Save high score to local storage
+        highscoreDisplay.textContent = `Highscore: ${highScore}`; // Update highscore display immediately
+    }
+}
+
+function endGame() {
+    console.log("Game Over triggered"); //debugging log
+    gameEnd = true; //set gameEnd to true
+    updateHighScore(); // Update highScore when the game ends
+    cancelAnimationFrame(animationFrameId); // Cancel the current game loop
+    const exitButton = document.getElementById("exit-button");
+    exitButton.classList.add("enabled"); // Enable the exit button
+}
